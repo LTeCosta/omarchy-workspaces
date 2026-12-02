@@ -165,7 +165,7 @@ BarWidget {
   readonly property string markText: "\uDB81\uDEC4"
 
   function markSize(mode) {
-    return mode === "floating" ? 0.4 : 0.55
+    return mode === "floating" ? 0.5 : 0.6
   }
 
   function markShift(mode) {
