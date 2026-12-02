@@ -1,5 +1,4 @@
 import QtQuick
-import QtQuick.Effects
 import QtQuick.Layouts
 import Quickshell
 import Quickshell.Hyprland
@@ -159,6 +158,48 @@ BarWidget {
     return "󱓻"
   }
 
+  // The mark a layout glyph carries while a full-size window hides others: a
+  // Material Design asterisk, sized and placed as fractions of the glyph's
+  // painted height to fit its incircle. The triangle's incircle is smaller
+  // and sits below the center of its box.
+  readonly property string markText: "\uDB81\uDEC4"
+
+  function markSize(mode) {
+    return mode === "floating" ? 0.4 : 0.55
+  }
+
+  function markShift(mode) {
+    return mode === "floating" ? 1 / 6 : 0
+  }
+
+  // WCAG relative luminance and contrast ratio.
+  function luminance(color) {
+    function channel(value) {
+      return value <= 0.04045 ? value / 12.92 : Math.pow((value + 0.055) / 1.055, 2.4)
+    }
+    return 0.2126 * channel(color.r) + 0.7152 * channel(color.g) + 0.0722 * channel(color.b)
+  }
+
+  function contrastRatio(first, second) {
+    var a = root.luminance(first)
+    var b = root.luminance(second)
+    return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05)
+  }
+
+  // The theme's background or foreground, whichever reads better on the fill,
+  // or black or white when neither reaches 4.5:1.
+  function contrastingColor(fill) {
+    var candidates = [Commons.Color.background, Commons.Color.foreground]
+    var best = candidates[0]
+    for (var i = 1; i < candidates.length; i++) {
+      if (root.contrastRatio(fill, candidates[i]) > root.contrastRatio(fill, best)) best = candidates[i]
+    }
+    if (root.contrastRatio(fill, best) >= 4.5) return best
+    var black = Qt.rgba(0, 0, 0, 1)
+    var white = Qt.rgba(1, 1, 1, 1)
+    return root.contrastRatio(fill, black) >= root.contrastRatio(fill, white) ? black : white
+  }
+
   // A layout only changes through the layout commands, which ask for a refresh,
   // or a config reload, so each workspace's mode is read once and cached rather
   // than running the script on every workspace switch.
@@ -286,10 +327,9 @@ BarWidget {
 
         // A full-size window (maximized or fullscreen) covers the others on
         // its workspace, so the button takes the theme's active window border
-        // color and the layout glyph of the workspace in view carries how many
-        // it hides.
-        readonly property int hiddenWindows: workspace !== null && workspace.hasFullscreen
-          ? Math.max(0, workspace.toplevels.values.length - 1) : 0
+        // color and the layout glyph of the workspace in view carries a mark.
+        readonly property bool hidesWindows: workspace !== null && workspace.hasFullscreen
+          && workspace.toplevels.values.length > 1
 
         // A gap sets visiting workspaces apart from the monitor's own.
         Layout.leftMargin: firstGuest && !root.vertical ? Style.space(6) : 0
@@ -297,7 +337,7 @@ BarWidget {
 
         bar: root.bar
         text: shown ? root.modeGlyph(root.activeMode) : (slot === root.slots ? "0" : String(slot))
-        active: hiddenWindows > 0
+        active: hidesWindows
         activeColor: Commons.Color.flatColor(Commons.Color.pick("hyprland.active-border", "accent"), Commons.Color.accent)
         opacity: occupied || shown ? 1 : 0.5
         horizontalMargin: 6
@@ -309,57 +349,39 @@ BarWidget {
           else root.focusWorkspace(modelData)
         }
         onWheelMoved: function(delta) { root.scrollWorkspaces(delta) }
-        tooltipText: hiddenWindows > 0
-          ? hiddenWindows + (hiddenWindows === 1 ? " more window" : " more windows") + " behind the full-size window"
-          : ""
+        tooltipText: hidesWindows ? "Windows hidden behind a full-size window" : ""
 
-        // The count is cut out of the colored glyph, so the bar behind it shows
-        // through the digits and they read on any theme or wallpaper. The
-        // digits sit on the glyph's painted center, centered on their own ink
-        // rather than the text line box.
-        readonly property bool showHiddenCount: hiddenWindows > 0 && iconLabel
-
-        layer.enabled: showHiddenCount
-        layer.effect: MultiEffect {
-          maskEnabled: true
-          maskInverted: true
-          maskSource: hiddenCountMask
-          maskThresholdMin: 0.5
-          maskSpreadAtMin: 1.0
-        }
+        // An asterisk inside the colored glyph, in a color that reads on it.
+        // It sits on the glyph's incircle, centered on its own ink rather
+        // than its line box, and shrinks with the glyph when pressed.
+        readonly property real markHeight: iconPaintedHeight * root.markSize(root.activeMode)
 
         Item {
-          id: hiddenCountMask
-          anchors.fill: parent
-          visible: false
-          layer.enabled: workspaceButton.showHiddenCount
+          visible: workspaceButton.hidesWindows && workspaceButton.iconLabel
+          width: 0
+          height: 0
+          x: workspaceButton.width / 2 + workspaceButton.pressScale * workspaceButton.iconCenterErrorX
+          y: workspaceButton.height / 2 + workspaceButton.pressScale * (workspaceButton.iconCenterErrorY
+            + workspaceButton.iconPaintedHeight * root.markShift(root.activeMode))
+          scale: workspaceButton.pressScale * workspaceButton.markHeight / Math.max(1, markMetrics.tightBoundingRect.height)
 
           Text {
-            id: hiddenCount
-            anchors.centerIn: parent
-            anchors.horizontalCenterOffset: workspaceButton.iconCenterErrorX
-              + (hiddenCountMetrics.advanceWidth - hiddenCountMetrics.tightBoundingRect.width) / 2
-              - hiddenCountMetrics.tightBoundingRect.x
-            anchors.verticalCenterOffset: workspaceButton.iconCenterErrorY
-              + (hiddenCountFont.descent - hiddenCountFont.ascent + hiddenCountMetrics.tightBoundingRect.height) / 2
-            text: String(workspaceButton.hiddenWindows)
-            color: "white"
+            id: markGlyph
+            x: -(markMetrics.tightBoundingRect.x + markMetrics.tightBoundingRect.width / 2)
+            y: -(baselineOffset + markMetrics.tightBoundingRect.y + markMetrics.tightBoundingRect.height / 2)
+            text: root.markText
+            textFormat: Text.PlainText
+            color: root.contrastingColor(workspaceButton.activeColor)
             font.family: root.bar ? root.bar.fontFamily : Style.font.family
-            font.pixelSize: Math.max(8, Math.round(workspaceButton.iconPaintedHeight * 0.75))
-            font.weight: Font.Black
-            scale: workspaceButton.pressScale
+            font.pixelSize: 48
+            renderType: Text.QtRendering
           }
         }
 
         TextMetrics {
-          id: hiddenCountMetrics
-          font: hiddenCount.font
-          text: hiddenCount.text
-        }
-
-        FontMetrics {
-          id: hiddenCountFont
-          font: hiddenCount.font
+          id: markMetrics
+          font: markGlyph.font
+          text: markGlyph.text
         }
       }
     }

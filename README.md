@@ -2,7 +2,7 @@
 
 [Omarchy](https://omarchy.org)'s workspace indicators with two additions. It is a copy of Omarchy's built-in `omarchy.workspaces` widget and replaces it on the bar.
 
-- **Hidden windows.** When a workspace holds a full-size window (maximized or fullscreen), its button takes the theme's active window border color and the count of windows behind it is cut out of the glyph, so the digits read on any theme. The tooltip says how many windows the full-size one hides.
+- **Hidden windows.** When a workspace holds a full-size window (maximized or fullscreen) that hides others, its button takes the theme's active window border color, and the layout glyph of the workspace in view carries an asterisk in whichever of the theme's background or foreground contrasts more with that color (black or white when neither reaches 4.5:1).
 - **Secondary laptop panel.** A laptop panel (`eDP-*`) beside an active external monitor lists only its first workspace, for setups where the external monitor holds the workspaces and the laptop panel is a side display.
 
 Everything else is Omarchy's widget as it was when copied.

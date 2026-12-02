@@ -2,10 +2,10 @@
   "schemaVersion": 1,
   "id": "io.github.ltecosta.workspaces",
   "name": "Workspaces",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "author": "Lucas Costa",
   "license": "MIT",
-  "description": "Omarchy's workspace indicators, showing how many windows a full-size window hides and trimming a secondary laptop panel to one workspace.",
+  "description": "Omarchy's workspace indicators, marking a workspace where a full-size window hides others and trimming a secondary laptop panel to one workspace.",
   "kinds": [
     "bar-widget"
   ],
@@ -14,7 +14,7 @@
   },
   "barWidget": {
     "displayName": "Workspaces",
-    "description": "Workspace number indicators with a count of the windows a full-size window hides.",
+    "description": "Workspace number indicators that mark a workspace where a full-size window hides others.",
     "category": "Compositor",
     "allowMultiple": false
   },
