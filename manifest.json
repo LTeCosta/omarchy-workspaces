@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "id": "io.github.ltecosta.workspaces",
   "name": "Workspaces",
-  "version": "1.1.0",
+  "version": "1.1.1",
   "author": "Lucas Costa",
   "license": "MIT",
   "description": "Omarchy's workspace indicators, marking a workspace where a full-size window hides others and trimming a secondary laptop panel to one workspace.",

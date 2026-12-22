@@ -38,7 +38,7 @@ BarWidget {
   }
 
   FileView {
-    path: (Quickshell.env("XDG_STATE_HOME") || Quickshell.env("HOME") + "/.local/state") + "/omarchy/monitor-workspaces"
+    path: (Quickshell.env("XDG_STATE_HOME") || Quickshell.env("HOME") + "/.local/state") + "/omarchy/monitors/workspaces"
     watchChanges: true
     printErrors: false
     onFileChanged: reload()
@@ -116,8 +116,14 @@ BarWidget {
     return ids.concat(guests)
   }
 
+  // The row's ids, replaced only when they differ: a new list makes the row
+  // build every button again, and Hyprland's workspaces change far more often
+  // than the row does.
+  readonly property string idList: root.workspaceIds().join(" ")
+  readonly property var ids: root.idList.split(" ").map(Number)
+
   function dispatch(expression) {
-    if (root.bar) root.bar.run("hyprctl dispatch " + Util.shellQuote(expression))
+    Hyprland.dispatch(expression)
   }
 
   function focusWorkspace(id) {
@@ -139,7 +145,7 @@ BarWidget {
 
     // Holds at either end rather than wrapping, so a touchpad swipe that runs
     // long stops on the last workspace.
-    var ids = root.workspaceIds()
+    var ids = root.ids
     var index = ids.indexOf(root.activeWorkspaceId())
     if (index === -1) return
     var target = ids[Util.clamp(index - wheel.steps, 0, ids.length - 1)]
@@ -307,12 +313,12 @@ BarWidget {
     id: grid
     anchors.fill: parent
     anchors.rightMargin: root.trailingGap
-    columns: root.vertical ? 1 : root.workspaceIds().length
+    columns: root.vertical ? 1 : root.ids.length
     columnSpacing: root.vertical ? 0 : Style.space(1)
     rowSpacing: root.vertical ? Style.space(2) : 0
 
     Repeater {
-      model: root.workspaceIds()
+      model: root.ids
 
       WidgetButton {
         id: workspaceButton
@@ -322,7 +328,7 @@ BarWidget {
         readonly property bool occupied: workspace !== null && workspace.toplevels.values.length > 0
         readonly property bool shown: root.monitor !== null && root.monitor.activeWorkspace !== null && root.monitor.activeWorkspace.id === modelData
         readonly property int slot: root.slotOf(modelData)
-        readonly property bool firstGuest: root.blockOf(modelData) !== root.block && index > 0 && root.blockOf(root.workspaceIds()[index - 1]) === root.block
+        readonly property bool firstGuest: root.blockOf(modelData) !== root.block && index > 0 && root.blockOf(root.ids[index - 1]) === root.block
         required property int index
 
         // A full-size window (maximized or fullscreen) covers the others on
